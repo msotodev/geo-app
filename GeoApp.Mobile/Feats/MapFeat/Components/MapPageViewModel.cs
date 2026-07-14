@@ -41,10 +41,10 @@ namespace GeoApp.Mobile.Feats.MapFeat.Components
 			{
 				LocationResult result = await _locationService.GetCurrentLocationAsync();
 
-				if (result.Success && result.Latitude.HasValue && result.Longitude.HasValue)
+				if (result.Success)
 				{
 					_mapService.CenterOn(
-						result.Longitude.Value, result.Latitude.Value
+						result.Longitude, result.Latitude
 					);
 
 					StatusMessage = null;

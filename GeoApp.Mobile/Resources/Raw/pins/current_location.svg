@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+
+  <!-- Halo -->
+  <circle cx="32" cy="32" r="22" fill="#4285F4" opacity="0.22"></circle>
+
+  <!-- Punto -->
+  <circle cx="32" cy="32" r="10" fill="#4285F4" stroke="white" stroke-width="4"></circle>
+
+</svg>

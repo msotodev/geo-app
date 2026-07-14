@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+			 xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+			 x:Class="GeoApp.Mobile.Feats.ClaudeMap.MapPage"
+			 xmlns:controls="clr-namespace:GeoApp.Mobile.Controls"
+			 xmlns:vm="clr-namespace:GeoApp.Mobile.Feats.ClaudeMap"
+			 x:DataType="vm:MapPageViewModel"
+			 Shell.NavBarIsVisible="False">
+	<Grid>
+		<controls:CustomMap Source="{Binding Pins}"
+							Current="{Binding Current}" />
+
+		<Button Command="{Binding AddPinCommand}"
+				VerticalOptions="End" />
+
+		<Image Source="{Binding PinImageSource}"
+			   HorizontalOptions="Center"
+			   VerticalOptions="Center"
+			   IsVisible="False" />
+	</Grid>
+</ContentPage>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+
+  <!-- documento -->
+  <rect x="16" y="8" width="32" height="44" rx="4" fill="#FFFFFF" stroke="#263238" stroke-width="3"></rect>
+
+  <!-- esquina doblada -->
+  <path d="M38 8 L48 18 H38 Z" fill="#CFD8DC"></path>
+
+  <!-- líneas de texto -->
+  <line x1="22" y1="22" x2="42" y2="22" stroke="#90A4AE" stroke-width="3" stroke-linecap="round"></line>
+
+  <line x1="22" y1="28" x2="38" y2="28" stroke="#90A4AE" stroke-width="3" stroke-linecap="round"></line>
+
+  <!-- símbolo de multa -->
+  <circle cx="32" cy="40" r="8" fill="#E53935"></circle>
+
+  <!-- signo de exclamación -->
+  <rect x="30.5" y="34" width="3" height="8" rx="1.5" fill="white"></rect>
+
+  <circle cx="32" cy="45" r="1.8" fill="white"></circle>
+
+</svg>

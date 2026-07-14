@@ -1,0 +1,168 @@
+using Mapsui;
+using Mapsui.Layers;
+using Mapsui.Projections;
+using Mapsui.Tiling;
+using Mapsui.UI.Maui;
+using Mapsui.Widgets;
+using Mapsui.Widgets.InfoWidgets;
+using System.Collections.Specialized;
+using System.Diagnostics;
+
+namespace GeoApp.Mobile.Controls
+{
+	public class CustomMap : ContentView
+	{
+		private readonly MapView _mapView;
+
+		private readonly MemoryLayer _pinsLayer;
+
+		private readonly MemoryLayer _currentPinLayer;
+
+		// Guards against overlapping rebuilds when Source changes rapidly
+		// (e.g. a live stream of GPS readings during a survey).
+		private CancellationTokenSource? _pinsRebuildCts;
+
+		public CustomMap()
+		{
+			LoggingWidget.ShowLoggingInMap = ActiveMode.No;
+
+			_pinsLayer = new() { Name = "PinsLayer", Style = null };
+			_currentPinLayer = new() { Name = "CurrentPinLayer", Style = null };
+
+			_mapView = new MapView();
+			_mapView.MyLocationEnabled = false;
+			_mapView.MyLocationLayer.Enabled = false;
+			_mapView.Map.Layers.Add(OpenStreetMap.CreateTileLayer());
+			_mapView.Map.Layers.Add(_pinsLayer);
+			_mapView.Map.Layers.Add(_currentPinLayer);
+
+			Content = _mapView;
+		}
+
+		public static readonly BindableProperty SourceProperty = BindableProperty.Create(
+			nameof(Source),
+			typeof(IList<Pin>),
+			typeof(CustomMap),
+			propertyChanged: OnSourceChanged
+		);
+
+		public IList<Pin> Source
+		{
+			get => (IList<Pin>)GetValue(SourceProperty);
+			set => SetValue(SourceProperty, value);
+		}
+
+		public static readonly BindableProperty CurrentProperty = BindableProperty.Create(
+			nameof(Current),
+			typeof(Pin),
+			typeof(CustomMap),
+			propertyChanged: OnCurrentChanged
+		);
+
+		public Pin Current
+		{
+			get => (Pin)GetValue(CurrentProperty);
+			set => SetValue(CurrentProperty, value);
+		}
+
+		// ---- Source -------------------------------------------------------
+
+		private static void OnSourceChanged(
+			BindableObject bindable, object oldValue, object newValue
+		)
+		{
+			CustomMap control = (CustomMap)bindable;
+
+			if (oldValue is INotifyCollectionChanged oldObservable)
+				oldObservable.CollectionChanged -= control.OnSourceCollectionChanged;
+
+			if (newValue is INotifyCollectionChanged newObservable)
+				newObservable.CollectionChanged += control.OnSourceCollectionChanged;
+
+			control.QueuePinsRebuild();
+		}
+
+		private void OnSourceCollectionChanged(
+			object? sender, NotifyCollectionChangedEventArgs e
+		) => QueuePinsRebuild();
+
+		private void QueuePinsRebuild()
+		{
+			_pinsRebuildCts?.Cancel();
+			CancellationTokenSource cts = new();
+			_pinsRebuildCts = cts;
+			_ = RebuildPinsLayerAsync(cts.Token);
+		}
+
+		private async Task RebuildPinsLayerAsync(CancellationToken token)
+		{
+			IList<Pin>? source = Source;
+
+			if (source is null)
+			{
+				_pinsLayer.Features = [];
+				_pinsLayer.DataHasChanged();
+				return;
+			}
+
+			// Snapshot so we don't enumerate a collection that mutates mid-loop.
+			List<Pin> pins = [.. source];
+			List<IFeature> features = new(pins.Count);
+
+			foreach (Pin? pin in pins)
+			{
+				if (token.IsCancellationRequested)
+					return;
+
+				if (string.IsNullOrWhiteSpace(pin.ImageSource))
+					continue;
+
+				features.Add(PinFeatureFactory.Create(pin));
+			}
+
+			if (token.IsCancellationRequested)
+				return;
+
+			_pinsLayer.Features = features;
+
+			Debug.WriteLine($" -> Features {features.Count}");
+
+			_pinsLayer.DataHasChanged();
+		}
+
+		// ---- Current --------------------------------------------------------
+
+		private static void OnCurrentChanged(BindableObject bindable, object oldValue, object newValue)
+		{
+			CustomMap control = (CustomMap)bindable;
+
+			_ = control.RebuildCurrentPinLayerAsync((Pin?)newValue);
+		}
+
+		private Task RebuildCurrentPinLayerAsync(Pin? current)
+		{
+			if (current is null || string.IsNullOrWhiteSpace(current.ImageSource))
+			{
+				_currentPinLayer.Features = [];
+				_currentPinLayer.DataHasChanged();
+				return Task.CompletedTask;
+			}
+
+			_currentPinLayer.Features =
+			[
+				PinFeatureFactory.Create(current)
+			];
+
+			_currentPinLayer.DataHasChanged();
+
+
+			(double x, double y) = SphericalMercator.FromLonLat(
+				current.Longitude, current.Latitude
+			);
+
+			_mapView.Map.Navigator.CenterOn(x, y);
+
+			return Task.CompletedTask;
+		}
+	}
+}
