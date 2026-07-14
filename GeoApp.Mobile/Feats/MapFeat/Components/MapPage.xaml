@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:mapsui="clr-namespace:Mapsui.UI.Maui;assembly=Mapsui.Maui"
+             x:Class="GeoApp.Mobile.Feats.Map.Components.MapPage"
+             x:DataType="local:MapPageViewModel"
+             xmlns:local="clr-namespace:GeoApp.Mobile.Feats.MapFeat.Components"
+             Shell.NavBarIsVisible="False">
+
+    <Grid>
+        <mapsui:MapControl x:Name="MapCtrl" />
+
+        <Button
+            Text="My Location"
+            Command="{Binding CenterOnMyLocationCommand}"
+            VerticalOptions="End"
+            HorizontalOptions="End"
+            Margin="16"
+            Padding="12,8"
+            BackgroundColor="White"
+            TextColor="Black"
+            FontSize="14" />
+
+        <Label
+            Text="{Binding StatusMessage}"
+            VerticalOptions="End"
+            HorizontalOptions="Center"
+            Margin="0,0,0,80"
+            TextColor="White"
+            BackgroundColor="#AA000000"
+            Padding="12,6"
+            FontSize="14" />
+    </Grid>
+
+</ContentPage>
