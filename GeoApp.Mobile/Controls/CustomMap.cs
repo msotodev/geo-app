@@ -1,4 +1,5 @@
 using Mapsui;
+using Mapsui.Animations;
 using Mapsui.Layers;
 using Mapsui.Projections;
 using Mapsui.Tiling;
@@ -29,8 +30,10 @@ namespace GeoApp.Mobile.Controls
 			_pinsLayer = new() { Name = "PinsLayer", Style = null };
 			_currentPinLayer = new() { Name = "CurrentPinLayer", Style = null };
 
-			_mapView = new MapView();
-			_mapView.MyLocationEnabled = false;
+			_mapView = new MapView
+			{
+				MyLocationEnabled = false
+			};
 			_mapView.MyLocationLayer.Enabled = false;
 			_mapView.Map.Layers.Add(OpenStreetMap.CreateTileLayer());
 			_mapView.Map.Layers.Add(_pinsLayer);
@@ -63,6 +66,32 @@ namespace GeoApp.Mobile.Controls
 		{
 			get => (Pin)GetValue(CurrentProperty);
 			set => SetValue(CurrentProperty, value);
+		}
+
+		public static readonly BindableProperty ZoomProperty = BindableProperty.Create(
+			nameof(Zoom),
+			typeof(double),
+			typeof(CustomMap),
+			10.0
+		);
+
+		public double Zoom
+		{
+			get => (double)GetValue(ZoomProperty);
+			set => SetValue(ZoomProperty, value);
+		}
+
+		public static readonly BindableProperty ZoomDurationProperty = BindableProperty.Create(
+			nameof(ZoomDuration),
+			typeof(int),
+			typeof(CustomMap),
+			800
+		);
+
+		public int ZoomDuration
+		{
+			get => (int)GetValue(ZoomDurationProperty);
+			set => SetValue(ZoomDurationProperty, value);
 		}
 
 		// ---- Source -------------------------------------------------------
@@ -160,7 +189,12 @@ namespace GeoApp.Mobile.Controls
 				current.Longitude, current.Latitude
 			);
 
-			_mapView.Map.Navigator.CenterOn(x, y);
+			_mapView.Map.Navigator.CenterOnAndZoomTo(
+				new MPoint(x, y),
+				Zoom,
+				duration: ZoomDuration,
+				easing: new Mapsui.Animations.Easing(t => t * t * (3 - 2 * t))
+			);
 
 			return Task.CompletedTask;
 		}
