@@ -8,8 +8,9 @@
 			 Shell.NavBarIsVisible="False">
 	<Grid>
 		<controls:CustomMap Source="{Binding Pins}"
-							Current="{Binding Current, Mode=TwoWay}"
-							PinTappedCommand="{Binding PinTappedCommand}" />
+							Current="{Binding Current}"
+							PinTappedCommand="{Binding PinTappedCommand}"
+							MapLongPressedCommand="{Binding MapLongPressedCommand}" />
 
 		<Border BackgroundColor="White"
 				Padding="15"

@@ -16,6 +16,28 @@ namespace GeoApp.Mobile.Feats.ClaudeMap
 		[ObservableProperty]
 		public partial Pin? Current { get; set; }
 
+		private string? _defaultPinSvgCache;
+
+		private async Task<string> GetDefaultPinSvgAsync()
+		{
+			_defaultPinSvgCache ??= await GetContentAsync("pins/current_location.svg");
+			
+			return _defaultPinSvgCache;
+		}
+
+		[RelayCommand]
+		private async Task MapLongPressedAsync(Pin? pin)
+		{
+			if (pin is null) return;
+
+			string svg = await GetDefaultPinSvgAsync();
+			pin.FormattedSource = $"svg-content://{svg}";
+			pin.Source = svg;
+			pin.Label = $"Point {Pins.Count + 1}";
+			Pins.Add(pin);
+			Current = pin;
+		}
+
 		[RelayCommand]
 		private async Task AppearingAsync()
 		{
@@ -33,8 +55,8 @@ namespace GeoApp.Mobile.Feats.ClaudeMap
 
 			Pin[] pins = await Task.WhenAll(
 				Enumerable.Range(0, 50).Select(
-					_ => GetRandomPinAsync(
-						20.6000, 20.7600, -103.4600, -103.2500
+					x => GetRandomPinAsync(
+						$"Point {x + 1}", 20.6000, 20.7600, -103.4600, -103.2500
 					)
 				)
 			);
@@ -75,6 +97,7 @@ namespace GeoApp.Mobile.Feats.ClaudeMap
 		}
 
 		public static async Task<Pin> GetRandomPinAsync(
+			string label,
 			double minLatitude,
 			double maxLatitude,
 			double minLongitude,
@@ -92,9 +115,10 @@ namespace GeoApp.Mobile.Feats.ClaudeMap
 			{
 				Latitude = latitude,
 				Longitude = longitude,
-				Label = Capitalize(pinType.Replace("_", " ")),
+				Label = label,
 				FormattedSource = $"svg-content://{svgContent}",
 				Source = svgContent,
+				Tag = Capitalize(pinType.Replace("_", " "))
 			};
 		}
 

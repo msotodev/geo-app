@@ -1,5 +1,6 @@
 using Mapsui;
 using Mapsui.Layers;
+using Mapsui.Manipulations;
 using Mapsui.Projections;
 using Mapsui.Tiling;
 using Mapsui.UI.Maui;
@@ -41,6 +42,22 @@ namespace GeoApp.Mobile.Controls
 
 		private void OnMapTapped(object? sender, MapEventArgs e)
 		{
+			if (e.GestureType == GestureType.LongPress)
+			{
+				(double lon, double lat) = SphericalMercator.ToLonLat(
+					e.WorldPosition.X, e.WorldPosition.Y
+				);
+
+				Pin pin = new() { Latitude = lat, Longitude = lon };
+
+				if (MapLongPressedCommand?.CanExecute(pin) == true)
+					MapLongPressedCommand.Execute(pin);
+
+				return;
+			}
+
+			if (e.GestureType != GestureType.SingleTap) return;
+
 			double margin = 40 * _mapView.Map.Navigator.Viewport.Resolution;
 			MRect extent = new(
 				e.WorldPosition.X - margin, e.WorldPosition.Y - margin,
@@ -60,8 +77,7 @@ namespace GeoApp.Mobile.Controls
 
 			foreach (IFeature feature in features)
 			{
-				Pin? pin = feature["Pin"] as Pin;
-				if (pin is null) continue;
+				if (feature["Pin"] is not Pin pin) continue;
 
 				(double px, double py) = SphericalMercator.FromLonLat(pin.Longitude, pin.Latitude);
 				double dx = px - e.WorldPosition.X;
@@ -145,6 +161,18 @@ namespace GeoApp.Mobile.Controls
 			set => SetValue(PinTappedCommandProperty, value);
 		}
 
+		public static readonly BindableProperty MapLongPressedCommandProperty = BindableProperty.Create(
+			nameof(MapLongPressedCommand),
+			typeof(ICommand),
+			typeof(CustomMap)
+		);
+
+		public ICommand MapLongPressedCommand
+		{
+			get => (ICommand)GetValue(MapLongPressedCommandProperty);
+			set => SetValue(MapLongPressedCommandProperty, value);
+		}
+
 		// ---- Source -------------------------------------------------------
 
 		private static void OnSourceChanged(
@@ -212,20 +240,22 @@ namespace GeoApp.Mobile.Controls
 
 		// ---- Current --------------------------------------------------------
 
-		private static void OnCurrentChanged(BindableObject bindable, object oldValue, object newValue)
+		private static void OnCurrentChanged(
+			BindableObject bindable, object oldValue, object newValue
+		)
 		{
 			CustomMap control = (CustomMap)bindable;
 
-			_ = control.RebuildCurrentPinLayerAsync((Pin?)newValue);
+			control.RebuildCurrentPinLayer((Pin?)newValue);
 		}
 
-		private Task RebuildCurrentPinLayerAsync(Pin? current)
+		private void RebuildCurrentPinLayer(Pin? current)
 		{
 			if (current is null || string.IsNullOrWhiteSpace(current.FormattedSource))
 			{
 				_currentPinLayer.Features = [];
 				_currentPinLayer.DataHasChanged();
-				return Task.CompletedTask;
+				return;
 			}
 
 			_currentPinLayer.Features =
@@ -249,8 +279,6 @@ namespace GeoApp.Mobile.Controls
 				duration: ZoomDuration,
 				easing: new Mapsui.Animations.Easing(t => t * t * (3 - 2 * t))
 			);
-
-			return Task.CompletedTask;
 		}
 	}
 }
