@@ -34,7 +34,10 @@ namespace GeoApp.Mobile.Feats.ClaudeMap
 			pin.FormattedSource = $"svg-content://{svg}";
 			pin.Source = svg;
 			pin.Label = $"Point {Pins.Count + 1}";
+			pin.Tag = "Custom Pin";
+
 			Pins.Add(pin);
+			
 			Current = pin;
 		}
 
@@ -48,9 +51,11 @@ namespace GeoApp.Mobile.Feats.ClaudeMap
 			Current = new Pin
 			{
 				Latitude = result.Latitude,
+				Label = "Current Location",
 				Longitude = result.Longitude,
 				FormattedSource = $"svg-content://{currentPinSvg}",
 				Source = currentPinSvg,
+				Tag = "Current Location"
 			};
 
 			Pin[] pins = await Task.WhenAll(
@@ -62,23 +67,6 @@ namespace GeoApp.Mobile.Feats.ClaudeMap
 			);
 
 			Pins = new ObservableCollection<Pin>(pins);
-		}
-
-		/// <summary>
-		/// Example of capturing a new geographic point (e.g. from the device's
-		/// GNSS reading) and marking it as the active/current pin.
-		/// </summary>
-		[RelayCommand]
-		private void CapturePoint((double Latitude, double Longitude) location)
-		{
-			Pin pin = new()
-			{
-				Latitude = location.Latitude,
-				Longitude = location.Longitude,
-				Label = $"Point {Pins.Count + 1}"
-			};
-
-			Pins.Add(pin);
 		}
 
 		[RelayCommand]

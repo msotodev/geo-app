@@ -23,6 +23,16 @@
 				<Label>
 					<Label.FormattedText>
 						<FormattedString>
+							<Span Text="Type: "
+								  FontAttributes="Bold" />
+							<Span Text="{Binding Current.Tag}"
+								  FontSize="Small" />
+						</FormattedString>
+					</Label.FormattedText>
+				</Label>
+				<Label>
+					<Label.FormattedText>
+						<FormattedString>
 							<Span Text="Latitude: "
 								  FontAttributes="Bold" />
 							<Span Text="{Binding Current.Latitude}"
