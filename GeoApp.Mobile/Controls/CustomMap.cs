@@ -41,7 +41,7 @@ namespace GeoApp.Mobile.Controls
 
 		private void OnMapTapped(object? sender, MapEventArgs e)
 		{
-			double margin = 20 * _mapView.Map.Navigator.Viewport.Resolution;
+			double margin = 40 * _mapView.Map.Navigator.Viewport.Resolution;
 			MRect extent = new(
 				e.WorldPosition.X - margin, e.WorldPosition.Y - margin,
 				e.WorldPosition.X + margin, e.WorldPosition.Y + margin
@@ -49,19 +49,36 @@ namespace GeoApp.Mobile.Controls
 
 			double resolution = _mapView.Map.Navigator.Viewport.Resolution;
 
-			IFeature? feature = _pinsLayer
+			List<IFeature> features = [.. _pinsLayer
 				.GetFeatures(extent, resolution)
-				.Concat(_currentPinLayer.GetFeatures(extent, resolution))
-				.FirstOrDefault();
+				.Concat(_currentPinLayer.GetFeatures(extent, resolution))];
 
-			if (feature is null) return;
+			if (features.Count == 0) return;
 
-			Pin? pin = feature["Pin"] as Pin;
+			Pin? closest = null;
+			double closestDist = double.MaxValue;
 
-			if (PinTappedCommand is null) return;
+			foreach (IFeature feature in features)
+			{
+				Pin? pin = feature["Pin"] as Pin;
+				if (pin is null) continue;
 
-			if (pin is not null && PinTappedCommand.CanExecute(pin))
-				PinTappedCommand.Execute(pin);
+				(double px, double py) = SphericalMercator.FromLonLat(pin.Longitude, pin.Latitude);
+				double dx = px - e.WorldPosition.X;
+				double dy = py - e.WorldPosition.Y;
+				double dist = dx * dx + dy * dy;
+
+				if (dist < closestDist)
+				{
+					closestDist = dist;
+					closest = pin;
+				}
+			}
+
+			if (closest is null || PinTappedCommand is null) return;
+
+			if (PinTappedCommand.CanExecute(closest))
+				PinTappedCommand.Execute(closest);
 		}
 
 		public static readonly BindableProperty SourceProperty = BindableProperty.Create(
