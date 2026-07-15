@@ -1,5 +1,4 @@
 using Mapsui;
-using Mapsui.Animations;
 using Mapsui.Layers;
 using Mapsui.Projections;
 using Mapsui.Tiling;
@@ -30,11 +29,7 @@ namespace GeoApp.Mobile.Controls
 			_pinsLayer = new() { Name = "PinsLayer", Style = null };
 			_currentPinLayer = new() { Name = "CurrentPinLayer", Style = null };
 
-			_mapView = new MapView
-			{
-				MyLocationEnabled = false
-			};
-			_mapView.MyLocationLayer.Enabled = false;
+			_mapView = new MapView();
 			_mapView.Map.Layers.Add(OpenStreetMap.CreateTileLayer());
 			_mapView.Map.Layers.Add(_pinsLayer);
 			_mapView.Map.Layers.Add(_currentPinLayer);
@@ -184,6 +179,9 @@ namespace GeoApp.Mobile.Controls
 
 			_currentPinLayer.DataHasChanged();
 
+			_mapView.MyLocationLayer.UpdateMyLocation(
+				new Position(current.Latitude, current.Longitude), true
+			);
 
 			(double x, double y) = SphericalMercator.FromLonLat(
 				current.Longitude, current.Latitude

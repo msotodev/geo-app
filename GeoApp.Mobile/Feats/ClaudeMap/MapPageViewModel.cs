@@ -35,29 +35,7 @@ namespace GeoApp.Mobile.Feats.ClaudeMap
 
 			PinImageSource = $"svg-content://{currentPinSvg}";
 
-			Pins.Add(
-				new Pin
-				{
-					Latitude = 20.6597,
-					Longitude = -103.3496,
-					Label = "Site A",
-					ImageSource = $"svg-content://{currentPinSvg}",
-				}
-			);
-
-			string trafficViolation = await GetContentAsync("pins/traffic_violation.svg");
-
-			Pins.Add(
-				new Pin
-				{
-					Latitude = 20.6688,
-					Longitude = -103.3481,
-					Label = "Guadalajara",
-					ImageSource = $"svg-content://{trafficViolation}",
-				}
-			);
-
-			await Task.CompletedTask;
+			await AddPinAsync();
 		}
 
 		/// <summary>
@@ -81,23 +59,11 @@ namespace GeoApp.Mobile.Feats.ClaudeMap
 		[RelayCommand]
 		private async Task AddPinAsync()
 		{
-			// Random latitude near Guadalajara
-			double latitude = 20 + Random.Shared.NextDouble() * 0.1;
-			double longitude = -103 + Random.Shared.NextDouble() * 0.1;
-
-			int booleanValue = Random.Shared.Next(0, 2);
-			string pinType = booleanValue == 0 ? "traffic_agent" : "traffic_violation";
-			string svgContent = await GetContentAsync($"pins/{pinType}.svg");
-
-			Pins.Add(
-				new Pin
-				{
-					Latitude = latitude,
-					Longitude = longitude,
-					Label = "Guadalajara",
-					ImageSource = $"svg-content://{svgContent}",
-				}
+			Pin pin = await GetRandomPinAsync(
+				20.6000, 20.7600, -103.4600, -103.2500
 			);
+
+			Pins.Add(pin);
 		}
 
 		private static async Task<string> GetContentAsync(string filename)
@@ -107,6 +73,29 @@ namespace GeoApp.Mobile.Feats.ClaudeMap
 			string text = await new StreamReader(stream).ReadToEndAsync();
 
 			return text;
+		}
+
+		public static async Task<Pin> GetRandomPinAsync(
+			double minLatitude,
+			double maxLatitude,
+			double minLongitude,
+			double maxLongitude
+		)
+		{
+			double latitude = minLatitude + (Random.Shared.NextDouble() * (maxLatitude - minLatitude));
+			double longitude = minLongitude + (Random.Shared.NextDouble() * (maxLongitude - minLongitude));
+
+			int booleanValue = Random.Shared.Next(0, 2);
+			string pinType = booleanValue == 0 ? "traffic_agent" : "traffic_violation";
+			string svgContent = await GetContentAsync($"pins/{pinType}.svg");
+
+			return new Pin
+			{
+				Latitude = Math.Round(latitude, 6),
+				Longitude = Math.Round(longitude, 6),
+				Label = pinType.Replace("_", " ").ToUpper(),
+				ImageSource = $"svg-content://{svgContent}",
+			};
 		}
 	}
 }
