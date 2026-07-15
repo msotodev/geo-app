@@ -1,4 +1,5 @@
 using Mapsui;
+using Mapsui.Extensions;
 using Mapsui.Layers;
 using Mapsui.Manipulations;
 using Mapsui.Projections;
@@ -24,6 +25,8 @@ namespace GeoApp.Mobile.Controls
 		// (e.g. a live stream of GPS readings during a survey).
 		private CancellationTokenSource? _pinsRebuildCts;
 
+		private CancellationTokenSource? _viewportCts;
+
 		public CustomMap()
 		{
 			LoggingWidget.ShowLoggingInMap = ActiveMode.No;
@@ -36,6 +39,7 @@ namespace GeoApp.Mobile.Controls
 			_mapView.Map.Layers.Add(_currentPinLayer);
 
 			_mapView.MapTapped += OnMapTapped;
+			_mapView.Map.Navigator.ViewportChanged += OnViewportChanged;
 
 			Content = _mapView;
 		}
@@ -173,6 +177,31 @@ namespace GeoApp.Mobile.Controls
 			set => SetValue(MapLongPressedCommandProperty, value);
 		}
 
+		private void OnViewportChanged(object? sender, ViewportChangedEventArgs e)
+		{
+			_viewportCts?.Cancel();
+			_viewportCts = new CancellationTokenSource();
+			CancellationToken token = _viewportCts.Token;
+			_ = DebounceRefreshVisibleAsync(token);
+		}
+
+		private async Task DebounceRefreshVisibleAsync(CancellationToken token)
+		{
+			try
+			{
+				await Task.Delay(100, token);
+				if (!token.IsCancellationRequested)
+					QueuePinsRebuild();
+			}
+			catch (TaskCanceledException) { }
+		}
+
+		private static bool IsPinInExtent(Pin pin, MRect extent)
+		{
+			(double x, double y) = SphericalMercator.FromLonLat(pin.Longitude, pin.Latitude);
+			return x >= extent.MinX && x <= extent.MaxX && y >= extent.MinY && y <= extent.MaxY;
+		}
+
 		// ---- Source -------------------------------------------------------
 
 		private static void OnSourceChanged(
@@ -213,9 +242,19 @@ namespace GeoApp.Mobile.Controls
 				return;
 			}
 
-			// Snapshot so we don't enumerate a collection that mutates mid-loop.
+			MRect? viewportExtent = _mapView.Map.Navigator.Viewport.ToExtent();
+
+			MRect? filterExtent = viewportExtent is not null
+				? new MRect(
+					viewportExtent.MinX - viewportExtent.Width * 0.5,
+					viewportExtent.MinY - viewportExtent.Height * 0.5,
+					viewportExtent.MaxX + viewportExtent.Width * 0.5,
+					viewportExtent.MaxY + viewportExtent.Height * 0.5
+				)
+				: null;
+
 			List<Pin> pins = [.. source];
-			List<IFeature> features = new(pins.Count);
+			List<IFeature> features = new(Math.Min(pins.Count, 200));
 
 			foreach (Pin? pin in pins)
 			{
@@ -223,6 +262,9 @@ namespace GeoApp.Mobile.Controls
 					return;
 
 				if (string.IsNullOrWhiteSpace(pin.FormattedSource))
+					continue;
+
+				if (filterExtent is not null && !IsPinInExtent(pin, filterExtent))
 					continue;
 
 				features.Add(PinFeatureFactory.Create(pin));
@@ -233,7 +275,7 @@ namespace GeoApp.Mobile.Controls
 
 			_pinsLayer.Features = features;
 
-			Debug.WriteLine($" -> Features {features.Count}");
+			Debug.WriteLine($" -> {features.Count} features in viewport");
 
 			_pinsLayer.DataHasChanged();
 		}
