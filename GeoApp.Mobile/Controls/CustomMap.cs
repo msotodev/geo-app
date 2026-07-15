@@ -7,6 +7,7 @@ using Mapsui.Widgets;
 using Mapsui.Widgets.InfoWidgets;
 using System.Collections.Specialized;
 using System.Diagnostics;
+using System.Windows.Input;
 
 namespace GeoApp.Mobile.Controls
 {
@@ -28,13 +29,39 @@ namespace GeoApp.Mobile.Controls
 
 			_pinsLayer = new() { Name = "PinsLayer", Style = null };
 			_currentPinLayer = new() { Name = "CurrentPinLayer", Style = null };
-
 			_mapView = new MapView();
 			_mapView.Map.Layers.Add(OpenStreetMap.CreateTileLayer());
 			_mapView.Map.Layers.Add(_pinsLayer);
 			_mapView.Map.Layers.Add(_currentPinLayer);
 
+			_mapView.MapTapped += OnMapTapped;
+
 			Content = _mapView;
+		}
+
+		private void OnMapTapped(object? sender, MapEventArgs e)
+		{
+			double margin = 20 * _mapView.Map.Navigator.Viewport.Resolution;
+			MRect extent = new(
+				e.WorldPosition.X - margin, e.WorldPosition.Y - margin,
+				e.WorldPosition.X + margin, e.WorldPosition.Y + margin
+			);
+
+			double resolution = _mapView.Map.Navigator.Viewport.Resolution;
+
+			IFeature? feature = _pinsLayer
+				.GetFeatures(extent, resolution)
+				.Concat(_currentPinLayer.GetFeatures(extent, resolution))
+				.FirstOrDefault();
+
+			if (feature is null) return;
+
+			Pin? pin = feature["Pin"] as Pin;
+
+			if (PinTappedCommand is null) return;
+
+			if (pin is not null && PinTappedCommand.CanExecute(pin))
+				PinTappedCommand.Execute(pin);
 		}
 
 		public static readonly BindableProperty SourceProperty = BindableProperty.Create(
@@ -57,9 +84,9 @@ namespace GeoApp.Mobile.Controls
 			propertyChanged: OnCurrentChanged
 		);
 
-		public Pin Current
+		public Pin? Current
 		{
-			get => (Pin)GetValue(CurrentProperty);
+			get => (Pin?)GetValue(CurrentProperty);
 			set => SetValue(CurrentProperty, value);
 		}
 
@@ -87,6 +114,18 @@ namespace GeoApp.Mobile.Controls
 		{
 			get => (int)GetValue(ZoomDurationProperty);
 			set => SetValue(ZoomDurationProperty, value);
+		}
+
+		public static readonly BindableProperty PinTappedCommandProperty = BindableProperty.Create(
+			nameof(PinTappedCommand),
+			typeof(ICommand),
+			typeof(CustomMap)
+		);
+
+		public ICommand PinTappedCommand
+		{
+			get => (ICommand)GetValue(PinTappedCommandProperty);
+			set => SetValue(PinTappedCommandProperty, value);
 		}
 
 		// ---- Source -------------------------------------------------------
@@ -138,7 +177,7 @@ namespace GeoApp.Mobile.Controls
 				if (token.IsCancellationRequested)
 					return;
 
-				if (string.IsNullOrWhiteSpace(pin.ImageSource))
+				if (string.IsNullOrWhiteSpace(pin.FormattedSource))
 					continue;
 
 				features.Add(PinFeatureFactory.Create(pin));
@@ -165,7 +204,7 @@ namespace GeoApp.Mobile.Controls
 
 		private Task RebuildCurrentPinLayerAsync(Pin? current)
 		{
-			if (current is null || string.IsNullOrWhiteSpace(current.ImageSource))
+			if (current is null || string.IsNullOrWhiteSpace(current.FormattedSource))
 			{
 				_currentPinLayer.Features = [];
 				_currentPinLayer.DataHasChanged();

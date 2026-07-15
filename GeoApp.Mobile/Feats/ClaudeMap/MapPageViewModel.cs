@@ -11,9 +11,6 @@ namespace GeoApp.Mobile.Feats.ClaudeMap
 	) : ObservableObject
 	{
 		[ObservableProperty]
-		public partial string PinImageSource { get; set; }
-
-		[ObservableProperty]
 		public partial ObservableCollection<Pin> Pins { get; set; } = [];
 
 		[ObservableProperty]
@@ -30,12 +27,19 @@ namespace GeoApp.Mobile.Feats.ClaudeMap
 			{
 				Latitude = result.Latitude,
 				Longitude = result.Longitude,
-				ImageSource = $"svg-content://{currentPinSvg}",
+				FormattedSource = $"svg-content://{currentPinSvg}",
+				Source = currentPinSvg,
 			};
 
-			PinImageSource = $"svg-content://{currentPinSvg}";
+			Pin[] pins = await Task.WhenAll(
+				Enumerable.Range(0, 50).Select(
+					_ => GetRandomPinAsync(
+						20.6000, 20.7600, -103.4600, -103.2500
+					)
+				)
+			);
 
-			await AddPinAsync();
+			Pins = new ObservableCollection<Pin>(pins);
 		}
 
 		/// <summary>
@@ -49,21 +53,16 @@ namespace GeoApp.Mobile.Feats.ClaudeMap
 			{
 				Latitude = location.Latitude,
 				Longitude = location.Longitude,
-				Label = $"Point {Pins.Count + 1}",
-				ImageSource = PinImageSource,
+				Label = $"Point {Pins.Count + 1}"
 			};
 
 			Pins.Add(pin);
 		}
 
 		[RelayCommand]
-		private async Task AddPinAsync()
+		private async Task PinTappedAsync(Pin? pin)
 		{
-			Pin pin = await GetRandomPinAsync(
-				20.6000, 20.7600, -103.4600, -103.2500
-			);
-
-			Pins.Add(pin);
+			Current = pin;
 		}
 
 		private static async Task<string> GetContentAsync(string filename)
@@ -91,11 +90,16 @@ namespace GeoApp.Mobile.Feats.ClaudeMap
 
 			return new Pin
 			{
-				Latitude = Math.Round(latitude, 6),
-				Longitude = Math.Round(longitude, 6),
-				Label = pinType.Replace("_", " ").ToUpper(),
-				ImageSource = $"svg-content://{svgContent}",
+				Latitude = latitude,
+				Longitude = longitude,
+				Label = Capitalize(pinType.Replace("_", " ")),
+				FormattedSource = $"svg-content://{svgContent}",
+				Source = svgContent,
 			};
 		}
+
+		private static string Capitalize(
+			string capital
+		) => char.ToUpper(capital[0]) + capital[1..];
 	}
 }

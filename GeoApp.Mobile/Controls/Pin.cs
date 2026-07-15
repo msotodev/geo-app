@@ -29,7 +29,10 @@ namespace GeoApp.Mobile.Controls
 		/// and how to extend them (embedded resource, base64, etc.).
 		/// </summary>
 		[ObservableProperty]
-		public partial string ImageSource { get; set; } = string.Empty;
+		public partial string FormattedSource { get; set; } = string.Empty;
+
+		[ObservableProperty]
+		public partial string Source { get; set; } = string.Empty;
 
 		[ObservableProperty]
 		public partial double Scale { get; set; } = 0.5;

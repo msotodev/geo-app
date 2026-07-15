@@ -14,13 +14,13 @@ namespace GeoApp.Mobile.Controls
 
 			PointFeature feature = new(new MPoint(x, y));
 
-			Debug.WriteLine("PinFeatureFactory: ", pin.ImageSource);
+			Debug.WriteLine("PinFeatureFactory: ", pin.FormattedSource);
 
 			feature.Styles =
 			[
 				new ImageStyle
 				{
-					Image = pin.ImageSource,
+					Image = pin.FormattedSource,
 					SymbolScale = pin.Scale,
 					SymbolRotation = pin.RotationDegrees,
 					RotateWithMap = false
@@ -29,6 +29,7 @@ namespace GeoApp.Mobile.Controls
 
 			feature["Id"] = pin.Id;
 			feature["Label"] = pin.Label;
+			feature["Pin"] = pin;
 
 			return feature;
 		}
