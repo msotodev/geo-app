@@ -11,11 +11,9 @@
 							Source="{Binding Pins}"
 							Current="{Binding Current}"
 							PinTappedCommand="{Binding PinTappedCommand}"
-							MapLongPressedCommand="{Binding MapLongPressedCommand}"
-							ShowViewportLabel="True" />
+							MapLongPressedCommand="{Binding MapLongPressedCommand}" />
 
 		<Label Text="{Binding Source={x:Reference map}, Path=ViewportLabelText}"
-			   IsVisible="{Binding Source={x:Reference map}, Path=ShowViewportLabel}"
 			   FontSize="11"
 			   TextColor="White"
 			   BackgroundColor="#8C000000"
