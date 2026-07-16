@@ -1,4 +1,4 @@
-﻿using GeoApp.Mobile.Feats.ClaudeMap;
+using GeoApp.Mobile.Feats.ClaudeMap;
 using GeoApp.Mobile.Services.Location;
 using GeoApp.Mobile.Services.Maps;
 using Microsoft.Extensions.Logging;

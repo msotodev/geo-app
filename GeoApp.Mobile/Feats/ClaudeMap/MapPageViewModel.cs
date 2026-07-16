@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GeoApp.Mobile.Controls;
+using GeoApp.Mobile.Helpers;
 using GeoApp.Mobile.Services.Location;
 using System.Collections.ObjectModel;
 
@@ -10,18 +11,25 @@ namespace GeoApp.Mobile.Feats.ClaudeMap
 		ILocationService location
 	) : ObservableObject
 	{
+		private const string SOURCE_TYPE = "file";
+
 		[ObservableProperty]
 		public partial ObservableCollection<Pin> Pins { get; set; } = [];
 
 		[ObservableProperty]
 		public partial Pin? Current { get; set; }
 
+		[ObservableProperty]
+		public partial bool IsDetailVisible { get; set; }
+
 		private string? _defaultPinSvgCache;
 
 		private async Task<string> GetDefaultPinSvgAsync()
 		{
-			_defaultPinSvgCache ??= await GetContentAsync("pins/current_location.svg");
-			
+			_defaultPinSvgCache ??= await ResourceCache.GetCachedFileAsync(
+				"pins/current_location.svg"
+			);
+
 			return _defaultPinSvgCache;
 		}
 
@@ -37,7 +45,7 @@ namespace GeoApp.Mobile.Feats.ClaudeMap
 			pin.Tag = "Custom Pin";
 
 			Pins.Add(pin);
-			
+
 			Current = pin;
 		}
 
@@ -46,14 +54,16 @@ namespace GeoApp.Mobile.Feats.ClaudeMap
 		{
 			LocationResult result = await location.GetCurrentLocationAsync();
 
-			string currentPinSvg = await GetContentAsync("pins/current_location.svg");
+			string currentPinSvg = await ResourceCache.GetCachedFileAsync(
+				"pins/current_location.svg"
+			);
 
 			Current = new Pin
 			{
 				Latitude = result.Latitude,
 				Label = "Current Location",
 				Longitude = result.Longitude,
-				FormattedSource = $"svg-content://{currentPinSvg}",
+				FormattedSource = $"{SOURCE_TYPE}://{currentPinSvg}",
 				Source = currentPinSvg,
 				Tag = "Current Location"
 			};
@@ -73,15 +83,14 @@ namespace GeoApp.Mobile.Feats.ClaudeMap
 		private async Task PinTappedAsync(Pin? pin)
 		{
 			Current = pin;
+			IsDetailVisible = true;
 		}
 
-		private static async Task<string> GetContentAsync(string filename)
+		[RelayCommand]
+		private void Close()
 		{
-			Stream stream = await FileSystem.OpenAppPackageFileAsync(filename);
-
-			string text = await new StreamReader(stream).ReadToEndAsync();
-
-			return text;
+			Current = null;
+			IsDetailVisible = false;
 		}
 
 		public static async Task<Pin> GetRandomPinAsync(
@@ -97,14 +106,14 @@ namespace GeoApp.Mobile.Feats.ClaudeMap
 
 			int booleanValue = Random.Shared.Next(0, 2);
 			string pinType = booleanValue == 0 ? "traffic_agent" : "traffic_violation";
-			string svgContent = await GetContentAsync($"pins/{pinType}.svg");
+			string svgContent = await ResourceCache.GetCachedFileAsync($"pins/{pinType}.svg");
 
 			return new Pin
 			{
 				Latitude = latitude,
 				Longitude = longitude,
 				Label = label,
-				FormattedSource = $"svg-content://{svgContent}",
+				FormattedSource = $"{SOURCE_TYPE}://{svgContent}",
 				Source = svgContent,
 				Tag = Capitalize(pinType.Replace("_", " "))
 			};
