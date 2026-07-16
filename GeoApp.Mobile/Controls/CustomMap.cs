@@ -177,6 +177,42 @@ namespace GeoApp.Mobile.Controls
 			set => SetValue(MapLongPressedCommandProperty, value);
 		}
 
+		public static readonly BindableProperty ShowViewportLabelProperty = BindableProperty.Create(
+			nameof(ShowViewportLabel),
+			typeof(bool),
+			typeof(CustomMap),
+			false,
+			propertyChanged: OnShowViewportLabelChanged
+		);
+
+		public bool ShowViewportLabel
+		{
+			get => (bool)GetValue(ShowViewportLabelProperty);
+			set => SetValue(ShowViewportLabelProperty, value);
+		}
+
+		public static readonly BindableProperty ViewportLabelTextProperty = BindableProperty.Create(
+			nameof(ViewportLabelText),
+			typeof(string),
+			typeof(CustomMap),
+			string.Empty
+		);
+
+		public string ViewportLabelText
+		{
+			get => (string)GetValue(ViewportLabelTextProperty);
+			set => SetValue(ViewportLabelTextProperty, value);
+		}
+
+		private static void OnShowViewportLabelChanged(
+			BindableObject bindable, object oldValue, object newValue
+		)
+		{
+			CustomMap control = (CustomMap)bindable;
+			if ((bool)newValue)
+				control.QueuePinsRebuild();
+		}
+
 		private void OnViewportChanged(object? sender, ViewportChangedEventArgs e)
 		{
 			_viewportCts?.Cancel();
@@ -275,7 +311,9 @@ namespace GeoApp.Mobile.Controls
 
 			_pinsLayer.Features = features;
 
-			Debug.WriteLine($" -> {features.Count} features in viewport");
+			string text = $"{features.Count}/{pins.Count} features in viewport";
+			Debug.WriteLine(text);
+			ViewportLabelText = text;
 
 			_pinsLayer.DataHasChanged();
 		}

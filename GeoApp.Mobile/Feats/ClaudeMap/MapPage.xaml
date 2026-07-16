@@ -7,10 +7,23 @@
 			 x:DataType="vm:MapPageViewModel"
 			 Shell.NavBarIsVisible="False">
 	<Grid>
-		<controls:CustomMap Source="{Binding Pins}"
+		<controls:CustomMap x:Name="map"
+							Source="{Binding Pins}"
 							Current="{Binding Current}"
 							PinTappedCommand="{Binding PinTappedCommand}"
-							MapLongPressedCommand="{Binding MapLongPressedCommand}" />
+							MapLongPressedCommand="{Binding MapLongPressedCommand}"
+							ShowViewportLabel="True" />
+
+		<Label Text="{Binding Source={x:Reference map}, Path=ViewportLabelText}"
+			   IsVisible="{Binding Source={x:Reference map}, Path=ShowViewportLabel}"
+			   FontSize="11"
+			   TextColor="White"
+			   BackgroundColor="#8C000000"
+			   Padding="8,4"
+			   HorizontalOptions="Start"
+			   VerticalOptions="End"
+			   Margin="10,0,0,10"
+			   InputTransparent="True" />
 
 		<Border BackgroundColor="{AppThemeBinding Dark=Gray,Light=White}"
 				IsVisible="{Binding IsDetailVisible}"
