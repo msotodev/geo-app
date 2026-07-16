@@ -280,15 +280,6 @@ namespace GeoApp.Mobile.Controls
 
 			MRect? viewportExtent = _mapView.Map.Navigator.Viewport.ToExtent();
 
-			MRect? filterExtent = viewportExtent is not null
-				? new MRect(
-					viewportExtent.MinX - viewportExtent.Width * 0.5,
-					viewportExtent.MinY - viewportExtent.Height * 0.5,
-					viewportExtent.MaxX + viewportExtent.Width * 0.5,
-					viewportExtent.MaxY + viewportExtent.Height * 0.5
-				)
-				: null;
-
 			List<Pin> pins = [.. source];
 			List<IFeature> features = new(Math.Min(pins.Count, 200));
 
@@ -300,7 +291,7 @@ namespace GeoApp.Mobile.Controls
 				if (string.IsNullOrWhiteSpace(pin.FormattedSource))
 					continue;
 
-				if (filterExtent is not null && !IsPinInExtent(pin, filterExtent))
+				if (viewportExtent is not null && !IsPinInExtent(pin, viewportExtent))
 					continue;
 
 				features.Add(PinFeatureFactory.Create(pin));
@@ -312,7 +303,9 @@ namespace GeoApp.Mobile.Controls
 			_pinsLayer.Features = features;
 
 			string text = $"{features.Count}/{pins.Count} features in viewport";
+			
 			Debug.WriteLine(text);
+			
 			ViewportLabelText = text;
 
 			_pinsLayer.DataHasChanged();
